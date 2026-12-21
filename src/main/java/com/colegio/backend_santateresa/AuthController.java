@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.*;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 
@@ -34,59 +35,73 @@ public class AuthController {
 
     // 1. Iniciar sesión
     @PostMapping("/login")
-    public ResponseEntity> login(@RequestBody Map<String, String> body) {
+    public ResponseEntity<?> login(@RequestBody Map<String, String> body) {
         String usuario = body.getOrDefault("usuario", "").trim().toLowerCase();
         String password = body.getOrDefault("password", "");
 
         Optional<UsuarioAdmin> opt = adminRepo.findByUsuario(usuario);
         if (opt.isEmpty() || !opt.get().getPassword().equals(hashear(password))) {
-            return ResponseEntity.status(401).body(Map.of("error", "Usuario o contraseña incorrectos."));
+            Map<String, String> error = new HashMap<>();
+            error.put("error", "Usuario o contraseña incorrectos.");
+            return ResponseEntity.status(401).body(error);
         }
 
-        return ResponseEntity.ok(Map.of(
-                "mensaje", "Acceso concedido",
-                "usuario", opt.get().getUsuario()
-        ));
+        Map<String, String> ok = new HashMap<>();
+        ok.put("mensaje", "Acceso concedido");
+        ok.put("usuario", opt.get().getUsuario());
+        return ResponseEntity.ok(ok);
     }
 
     // 2. Obtener pregunta de seguridad para recuperación
     @PostMapping("/recuperar/pregunta")
-    public ResponseEntity> obtenerPregunta(@RequestBody Map<String, String> body) {
+    public ResponseEntity<?> obtenerPregunta(@RequestBody Map<String, String> body) {
         String usuario = body.getOrDefault("usuario", "").trim().toLowerCase();
 
         Optional<UsuarioAdmin> opt = adminRepo.findByUsuario(usuario);
         if (opt.isEmpty()) {
-            return ResponseEntity.status(404).body(Map.of("error", "Usuario no encontrado."));
+            Map<String, String> error = new HashMap<>();
+            error.put("error", "Usuario no encontrado.");
+            return ResponseEntity.status(404).body(error);
         }
 
-        return ResponseEntity.ok(Map.of("pregunta", opt.get().getPreguntaSeguridad()));
+        Map<String, String> ok = new HashMap<>();
+        ok.put("pregunta", opt.get().getPreguntaSeguridad());
+        return ResponseEntity.ok(ok);
     }
 
     // 3. Verificar respuesta y cambiar la contraseña
     @PostMapping("/recuperar/resetear")
-    public ResponseEntity> resetearPassword(@RequestBody Map<String, String> body) {
+    public ResponseEntity<?> resetearPassword(@RequestBody Map<String, String> body) {
         String usuario = body.getOrDefault("usuario", "").trim().toLowerCase();
         String respuesta = body.getOrDefault("respuesta", "").trim().toLowerCase();
         String nuevaPassword = body.getOrDefault("nuevaPassword", "");
 
         if (nuevaPassword.length() < 6) {
-            return ResponseEntity.badRequest().body(Map.of("error", "La nueva clave debe tener al menos 6 caracteres."));
+            Map<String, String> error = new HashMap<>();
+            error.put("error", "La nueva clave debe tener al menos 6 caracteres.");
+            return ResponseEntity.badRequest().body(error);
         }
 
         Optional<UsuarioAdmin> opt = adminRepo.findByUsuario(usuario);
         if (opt.isEmpty()) {
-            return ResponseEntity.status(404).body(Map.of("error", "Usuario no encontrado."));
+            Map<String, String> error = new HashMap<>();
+            error.put("error", "Usuario no encontrado.");
+            return ResponseEntity.status(404).body(error);
         }
 
         UsuarioAdmin admin = opt.get();
         if (!admin.getRespuestaSeguridad().equals(hashear(respuesta))) {
-            return ResponseEntity.status(401).body(Map.of("error", "Respuesta de seguridad incorrecta."));
+            Map<String, String> error = new HashMap<>();
+            error.put("error", "Respuesta de seguridad incorrecta.");
+            return ResponseEntity.status(401).body(error);
         }
 
         admin.setPassword(hashear(nuevaPassword));
         adminRepo.save(admin);
 
-        return ResponseEntity.ok(Map.of("mensaje", "Contraseña actualizada correctamente."));
+        Map<String, String> ok = new HashMap<>();
+        ok.put("mensaje", "Contraseña actualizada correctamente.");
+        return ResponseEntity.ok(ok);
     }
 
     private String hashear(String texto) {
