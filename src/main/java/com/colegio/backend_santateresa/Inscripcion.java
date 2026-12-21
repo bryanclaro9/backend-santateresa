@@ -6,23 +6,23 @@ import jakarta.persistence.*;
 @Table(name = "inscripciones")
 public class Inscripcion {
 
-    // Esto le dice a Postgres que este es el ID (Llave Primaria) y que sea Autoincremental
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // Aquí están los mismos campos de tu HTML
     private String nombre;
     private String apellido;
     private String correo;
     private String telefono;
 
-    // Aquí está tu Varchar de 300 que pediste
     @Column(length = 300)
     private String solicitud;
 
+    @Column(length = 20, nullable = false)
+    private String estado = "Pendiente";
+
     // ==========================================
-    // GETTERS Y SETTERS (Para que Java pueda leer y escribir los datos)
+    // GETTERS Y SETTERS
     // ==========================================
 
     public Long getId() { return id; }
@@ -42,4 +42,7 @@ public class Inscripcion {
 
     public String getSolicitud() { return solicitud; }
     public void setSolicitud(String solicitud) { this.solicitud = solicitud; }
+
+    public String getEstado() { return estado; }
+    public void setEstado(String estado) { this.estado = estado; }
 }
