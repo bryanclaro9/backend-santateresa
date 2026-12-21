@@ -2,29 +2,55 @@ package com.colegio.backend_santateresa;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.CrossOrigin;
-import org.springframework.web.bind.annotation.ModelAttribute;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
-// Le decimos a Spring Boot que esta es una API REST
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
 @RestController
-// ¡Magia pura! Permite que Netlify (o tu Live Server) envíe datos sin ser bloqueado por seguridad
-@CrossOrigin(origins = "*") 
+@CrossOrigin(origins = "*")
 public class InscripcionController {
 
     @Autowired
     private InscripcionRepository repositorio;
 
-    // Escuchamos la petición POST que viene de tu formulario HTML
+    // 1. Guardar una nueva solicitud desde contacto.html
     @PostMapping("/api/enviar-datos")
     public ResponseEntity<String> recibirDatosDelFormulario(@ModelAttribute Inscripcion nuevaInscripcion) {
-        
-        // 1. Guardamos los datos en PostgreSQL
+        if (nuevaInscripcion.getEstado() == null || nuevaInscripcion.getEstado().isBlank()) {
+            nuevaInscripcion.setEstado("Pendiente");
+        }
         repositorio.save(nuevaInscripcion);
-        
-        // 2. Ya no redirigimos desde aquí. Solo enviamos un mensaje de "Éxito".
-        // Tu script de JavaScript en el HTML leerá este "OK" y hará la redirección a index.html
         return ResponseEntity.ok("¡Solicitud guardada con éxito en la base de datos!");
+    }
+
+    // 2. Listar todas las solicitudes para admin.html
+    @GetMapping("/api/inscripciones")
+    public List<Inscripcion> obtenerTodasLasInscripciones() {
+        return repositorio.findAll();
+    }
+
+    // 3. Actualizar el estado de una solicitud (Pendiente / Atendido / No procede)
+    @PutMapping("/api/inscripciones/{id}/estado")
+    public ResponseEntity<String> actualizarEstado(
+            @PathVariable Long id,
+            @RequestBody Map<String, String> cuerpo) {
+
+        Optional<Inscripcion> opt = repositorio.findById(id);
+        if (opt.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+
+        String nuevoEstado = cuerpo.get("estado");
+        if (nuevoEstado == null || nuevoEstado.isBlank()) {
+            return ResponseEntity.badRequest().body("El estado no puede estar vacío.");
+        }
+
+        Inscripcion inscripcion = opt.get();
+        inscripcion.setEstado(nuevoEstado);
+        repositorio.save(inscripcion);
+
+        return ResponseEntity.ok("Estado actualizado a: " + nuevoEstado);
     }
 }
